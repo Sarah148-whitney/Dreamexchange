@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DreamExchange</title>
+  <style>
+    :root{
+      --bg:#0b1220; --card:#0f1724; --muted:#9aa6b2; --accent:#00b894; --danger:#ff7675; --glass: rgba(255,255,255,0.03);
+      --glass-2: rgba(255,255,255,0.02);
+      --glass-3: rgba(255,255,255,0.04);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#031026 0%, #071226 100%);color:#e6eef3}
+    header{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid rgba(255,255,255,0.03);backdrop-filter:blur(6px)}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#0197d6);display:flex;align-items:center;justify-content:center;font-weight:700;color:#072;box-shadow:0 6px 18px rgba(0,183,148,0.08)}
+    nav{display:flex;gap:12px;align-items:center}
+    nav a{color:var(--muted);text-decoration:none;font-size:14px;padding:8px;border-radius:8px;cursor:pointer}
+    nav a.active{color:#fff;background:var(--glass);}
+    .actions{display:flex;gap:10px;align-items:center}
+    .btn{padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--muted);cursor:pointer}
+    .btn.primary{background:linear-gradient(90deg,var(--accent),#0197d6);color:#021216;border:none}
+    .container{display:grid;grid-template-columns:260px 1fr 360px;gap:16px;padding:18px;max-width:1300px;margin:20px auto}
+
+    .sidebar,.main,.card{background:linear-gradient(180deg,var(--card),rgba(8,12,20,0.6));border-radius:12px;padding:12px;border:1px solid rgba(255,255,255,0.03)}
+    .market-search{display:flex;gap:8px;margin-bottom:8px}
+    .market-search input{flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit}
+    .markets{max-height:520px;overflow:auto}
+    .market-item{display:flex;justify-content:space-between;padding:10px;border-radius:8px;align-items:center;cursor:pointer}
+    .market-item:hover{background:var(--glass-2)}
+    .market-pair{font-weight:600}
+    .market-price{color:var(--muted);font-size:13px}
+
+    .top-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .price-large{font-size:22px;font-weight:700}
+    .change{padding:6px 8px;border-radius:8px;font-weight:600}
+    .change.up{background:rgba(0,184,148,0.12);color:var(--accent)}
+    .change.down{background:rgba(255,118,117,0.06);color:var(--danger)}
+    .chart{height:420px;border-radius:10px;background:linear-gradient(180deg,#081229,#041226);display:flex;align-items:center;justify-content:center;color:var(--muted);border:1px solid rgba(255,255,255,0.02)}
+
+    .tabs{display:flex;gap:8px;margin-bottom:12px}
+    .tabs button{flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.02);background:transparent;color:var(--muted);cursor:pointer}
+    .tabs button.active{background:var(--glass);color:#fff}
+    .order-form{display:flex;flex-direction:column;gap:10px}
+    .order-form input, .order-form select{padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit}
+    .order-actions{display:flex;gap:8px}
+    .order-actions .buy{flex:1;padding:10px;border-radius:8px;border:none;background:linear-gradient(90deg,var(--accent),#0197d6);color:#031216;font-weight:700}
+    .order-actions .sell{flex:1;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:var(--danger);font-weight:700}
+
+    .market-table{margin-top:14px;background:var(--glass-3);padding:10px;border-radius:8px}
+    table{width:100%;border-collapse:collapse;color:var(--muted);font-size:13px}
+    th,td{padding:8px;text-align:left}
+
+    .modal{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;visibility:hidden;opacity:0;transition:0.25s}
+    .modal.active{visibility:visible;opacity:1}
+    .modal-content{background:var(--card);padding:20px;border-radius:12px;min-width:320px;text-align:center}
+    .modal-content input{width:100%;padding:10px;margin:8px 0;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:#fff}
+    .modal-content button{margin-top:10px;padding:8px 12px;border-radius:8px;background:linear-gradient(90deg,var(--accent),#0197d6);border:none;color:#031216;cursor:pointer;width:100%}
+
+    .hidden{display:none}
+    .small{font-size:12px;color:var(--muted)}
+    .tx-item{padding:8px;border-radius:8px;background:rgba(255,255,255,0.02);margin-bottom:8px;text-align:left}
+    @media (max-width:1000px){.container{grid-template-columns:1fr;padding:12px}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">CX</div>
+      <div style="font-weight:700">DreamExchange</div>
+    </div>
+    <nav>
+      <a data-page="trade" class="active">Trade</a>
+      <a data-page="markets">Markets</a>
+      <a data-page="wallet">Wallet</a>
+      <a data-page="orders">Orders</a>
+    </nav>
+    <div class="actions">
+      <div id="userEmail" style="font-size:13px;color:var(--muted);display:none"></div>
+      <button class="btn" id="loginBtn">Log in</button>
+      <button class="btn primary" id="signupBtn">Sign up</button>
+      <button class="btn hidden" id="logoutBtn">Log out</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- left -->
+    <aside class="sidebar">
+      <div class="market-search">
+        <input id="search" placeholder="Search pair, e.g. BTC/USDT" />
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px">Favourites</div>
+      <div class="markets" id="marketsList"></div>
+    </aside>
+
+    <!-- main -->
+    <main class="main">
+      <!-- Trade view -->
+      <section id="tradeView">
+        <div class="top-row">
+          <div>
+            <div class="price-large" id="pairTitle">BTC / USDT</div>
+            <div class="small">24h Volume: <span id="vol">—</span></div>
+          </div>
+          <div style="text-align:right">
+            <div id="priceBig" style="font-size:20px;font-weight:700">$--</div>
+            <div id="priceChange" class="change up">+0.00%</div>
+          </div>
+        </div>
+
+        <div class="chart" id="chart">Interactive Chart Placeholder</div>
+
+        <div class="market-table">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <div style="font-weight:700">Markets</div>
+            <div class="small">Last updated: <span id="lastUpdate">—</span></div>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Pair</th><th>Price</th><th>24h Change</th><th>24h Volume</th></tr>
+            </thead>
+            <tbody id="marketTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Markets page -->
+      <section id="marketsView" class="hidden">
+        <h3 style="margin-top:0">All Markets</h3>
+        <div id="marketsGrid"></div>
+      </section>
+
+      <!-- Wallet page -->
+      <section id="walletView" class="hidden">
+        <h3 style="margin-top:0">Wallet</h3>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <div style="min-width:200px;padding:12px;border-radius:10px;background:rgba(255,255,255,0.02)">
+            <div style="font-weight:700">Balances</div>
+            <div id="balancesList" style="margin-top:8px"></div>
+          </div>
+          <div style="min-width:260px;padding:12px;border-radius:10px;background:rgba(255,255,255,0.02)">
+            <div style="font-weight:700">Quick Actions</div>
+            <div style="margin-top:8px"><button class="btn" id="depositBtn">Deposit</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Orders page -->
+      <section id="ordersView" class="hidden">
+        <h3 style="margin-top:0">Orders</h3>
+        <div id="ordersList" style="margin-top:8px">No orders yet.</div>
+      </section>
+    </main>
+
+    <!-- right -->
+    <aside class="card">
+      <div class="tabs">
+        <button class="active" id="spotTab">Spot</button>
+        <button id="marginTab">Margin</button>
+      </div>
+
+      <div id="orderCard">
+        <div class="order-form">
+          <select id="orderType">
+            <option value="limit">Limit</option>
+            <option value="market">Market</option>
+          </select>
+          <input id="priceInput" placeholder="Price (USDT)" />
+          <input id="amountInput" placeholder="Amount" />
+          <div style="display:flex;justify-content:space-between;color:var(--muted)">
+            <div>Available: <span id="available">0 USDT</span></div>
+            <div>Fee: 0.10%</div>
+          </div>
+          <div class="order-actions">
+            <button class="buy" id="buyBtn">Buy</button>
+            <button class="sell" id="sellBtn">Sell</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px">
+          <div style="font-weight:700;margin-bottom:6px">Order Book (Top)</div>
+          <div style="display:flex;gap:8px">
+            <div style="flex:1">
+              <div class="small">Asks</div>
+              <div id="asks" style="max-height:120px;overflow:auto;font-size:13px"></div>
+            </div>
+            <div style="flex:1">
+              <div class="small">Bids</div>
+              <div id="bids" style="max-height:120px;overflow:auto;font-size:13px"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Login Modal -->
+  <div class="modal" id="loginModal">
+    <div class="modal-content">
+      <h3>Login</h3>
+      <input id="loginEmail" type="email" placeholder="Email" />
+      <input id="loginPass" type="password" placeholder="Password" />
+      <button id="loginSubmit">Login</button>
+      <div style="margin-top:8px;font-size:12px;color:var(--muted)">Don't have an account? <a id="toSignup">Sign up</a></div>
+    </div>
+  </div>
+
+  <!-- Signup Modal -->
+  <div class="modal" id="signupModal">
+    <div class="modal-content">
+      <h3>Create Account</h3>
+      <input id="signupEmail" type="email" placeholder="Email" />
+      <input id="signupPass" type="password" placeholder="Password (min 6 chars)" />
+      <button id="signupSubmit">Create Account</button>
+      <div style="margin-top:8px;font-size:12px;color:var(--muted)">Already registered? <a id="toLogin">Log in</a></div>
+    </div>
+  </div>
+
+  <!-- Deposit Modal (NO QR, NO open-wallet) -->
+  <div class="modal" id="depositModal">
+    <div class="modal-content" style="max-width:520px;">
+      <h3>Deposit Bitcoin (BTC)</h3>
+      <p style="margin:6px 0;">Send BTC to this address:</p>
+      <code id="btcAddress" style="display:block;word-break:break-all;padding:8px;border-radius:8px;background:rgba(0,0,0,0.08);margin-bottom:8px;">
+        bc1qy47u32lhnwu67ma8xtln5087unjr2z3n4qhzsu
+      </code>
+
+      <div style="display:flex;gap:12px;align-items:center;justify-content:center;margin-bottom:8px;">
+        <div style="text-align:left">
+          <div class="small">Current on-chain balance</div>
+          <div id="btcBalance" style="font-weight:700;font-size:18px;margin-bottom:6px;">Loading...</div>
+          <div class="small">Total received / #tx</div>
+          <div id="btcSummary" class="small" style="margin-bottom:8px;color:var(--muted)">—</div>
+
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <button id="copyAddressBtn" class="btn" style="flex:1">Copy Address</button>
+            <button id="simulateDepositBtn" class="btn" style="flex:1">Simulate Deposit (dev)</button>
+          </div>
+
+          <div style="margin-top:8px;">
+            <button id="refreshBalance" class="btn" style="width:100%;margin-top:6px">Refresh</button>
+            <button id="creditDepositsBtn" class="btn" style="width:100%;margin-top:8px;background:#0ea5a0">Credit confirmed deposits</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="text-align:left;margin-top:8px;">
+        <div style="font-weight:700;margin-bottom:6px">Recent transactions</div>
+        <div id="txList" style="max-height:220px;overflow:auto;"></div>
+      </div>
+
+      <div style="margin-top:12px">
+        <button id="closeDeposit" class="btn" style="width:100%;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --------------------------
+    // LocalStorage auth + app
+    // --------------------------
+    function getAccounts(){ try{ return JSON.parse(localStorage.getItem('dx_accounts')||'{}'); }catch(e){return{}} }
+    function saveAccounts(ac){ localStorage.setItem('dx_accounts', JSON.stringify(ac)); }
+    function setSession(email){ localStorage.setItem('dx_session', email); updateSessionUI(); }
+    function clearSession(){ localStorage.removeItem('dx_session'); updateSessionUI(); }
+    function currentSession(){ return localStorage.getItem('dx_session') || null; }
+
+    const show = id=>document.getElementById(id).classList.remove('hidden');
+    const hide = id=>document.getElementById(id).classList.add('hidden');
+
+    // nav pages
+    const navLinks = document.querySelectorAll('nav a');
+    navLinks.forEach(a=>a.addEventListener('click', ()=>{
+      navLinks.forEach(x=>x.classList.remove('active'));
+      a.classList.add('active');
+      const page = a.dataset.page;
+      ['tradeView','marketsView','walletView','ordersView'].forEach(hide);
+      if(page==='trade') show('tradeView');
+      if(page==='markets') show('marketsView');
+      if(page==='wallet') show('walletView');
+      if(page==='orders') show('ordersView');
+    }));
+
+    // modals
+    const loginModal = document.getElementById('loginModal');
+    const signupModal = document.getElementById('signupModal');
+    const depositModal = document.getElementById('depositModal');
+    document.getElementById('loginBtn').onclick = ()=>{ loginModal.classList.add('active'); };
+    document.getElementById('signupBtn').onclick = ()=>{ signupModal.classList.add('active'); };
+    document.getElementById('toSignup').onclick = ()=>{ loginModal.classList.remove('active'); signupModal.classList.add('active'); };
+    document.getElementById('toLogin').onclick = ()=>{ signupModal.classList.remove('active'); loginModal.classList.add('active'); };
+    [loginModal, signupModal, depositModal].forEach(mod=>mod.addEventListener('click', (e)=>{ if(e.target===mod) mod.classList.remove('active'); }));
+
+    function updateSessionUI(){
+      const email = currentSession();
+      const userEmailEl = document.getElementById('userEmail');
+      const loginBtn = document.getElementById('loginBtn');
+      const signupBtn = document.getElementById('signupBtn');
+      const logoutBtn = document.getElementById('logoutBtn');
+      if(email){
+        userEmailEl.style.display='block'; userEmailEl.textContent = email;
+        loginBtn.style.display='none'; signupBtn.style.display='none'; logoutBtn.style.display='inline-block';
+      } else {
+        userEmailEl.style.display='none'; userEmailEl.textContent='';
+        loginBtn.style.display='inline-block'; signupBtn.style.display='inline-block'; logoutBtn.style.display='none';
+      }
+    }
+
+    // signup (local)
+    document.getElementById('signupSubmit').onclick = ()=>{
+      const email = document.getElementById('signupEmail').value.trim().toLowerCase();
+      const pass = document.getElementById('signupPass').value;
+      if(!email || !pass || pass.length<6){ alert('Enter a valid email and password (min 6 chars).'); return; }
+      const ac = getAccounts();
+      if(ac[email]){ alert('Account with this email already exists. Log in instead.'); return; }
+      ac[email] = { password: btoa(pass), balances: { USDT: 0, BTC: 0 }, orders: [], creditedTxs: [] };
+      saveAccounts(ac);
+      setSession(email);
+      signupModal.classList.remove('active');
+      alert('Account created. You are now logged in.');
+      renderBalances();
+    };
+
+    // login (local)
+    document.getElementById('loginSubmit').onclick = ()=>{
+      const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+      const pass = document.getElementById('loginPass').value;
+      if(!email || !pass){ alert('Enter email and password.'); return; }
+      const ac = getAccounts();
+      if(!ac[email] || atob(ac[email].password) !== pass){ alert('Invalid credentials.'); return; }
+      setSession(email);
+      loginModal.classList.remove('active');
+      alert('Logged in.');
+      renderBalances();
+    };
+
+    document.getElementById('logoutBtn').onclick = ()=>{ clearSession(); alert('Logged out.'); }
+
+    // --------------------------
+    // Markets simulation (unchanged)
+    // --------------------------
+    const markets = [
+      {pair:'BTC/USDT',price:59000,chg:1.2,vol:12400},
+      {pair:'ETH/USDT',price:3600,chg:-0.5,vol:8200},
+      {pair:'BNB/USDT',price:520,chg:0.6,vol:4300},
+      {pair:'SOL/USDT',price:120,chg:2.1,vol:2100},
+      {pair:'XRP/USDT',price:0.65,chg:-1.8,vol:1400},
+      {pair:'ADA/USDT',price:0.95,chg:0.9,vol:900}
+    ];
+
+    const marketsList = document.getElementById('marketsList');
+    const marketTableBody = document.getElementById('marketTableBody');
+    const marketGrid = document.getElementById('marketsGrid');
+    const pairTitle = document.getElementById('pairTitle');
+    const priceBig = document.getElementById('priceBig');
+    const priceChange = document.getElementById('priceChange');
+    const volEl = document.getElementById('vol');
+    const lastUpdate = document.getElementById('lastUpdate');
+    const asksEl = document.getElementById('asks');
+    const bidsEl = document.getElementById('bids');
+
+    function formatNumber(n){ if(n>=1000) return n.toLocaleString(undefined, {maximumFractionDigits:2}); if(n>=1) return n.toFixed(4).replace(/\.?0+$/,''); return n.toString(); }
+    function abbr(n){ if(n>=1e6) return (n/1e6).toFixed(2)+'M'; if(n>=1e3) return (n/1e3).toFixed(2)+'K'; return n; }
+    function formatChange(c){ return (c>=0?'+':'')+c.toFixed(2)+'%'; }
+
+    function renderMarkets(){
+      marketsList.innerHTML=''; marketTableBody.innerHTML=''; marketGrid.innerHTML='';
+      markets.forEach((m,idx)=>{
+        const it = document.createElement('div'); it.className='market-item';
+        it.innerHTML = `<div><div class='market-pair'>${m.pair}</div><div class='market-price small'>${formatNumber(m.price)}</div></div><div style='text-align:right'><div style='font-weight:700'>${formatChange(m.chg)}</div><div class='small'>${abbr(m.vol)}</div></div>`;
+        it.onclick = ()=>selectMarket(idx);
+        marketsList.appendChild(it);
+
+        const row = document.createElement('tr'); row.innerHTML = `<td>${m.pair}</td><td>${formatNumber(m.price)}</td><td>${formatChange(m.chg)}</td><td>${abbr(m.vol)}</td>`;
+        marketTableBody.appendChild(row);
+
+        const card = document.createElement('div'); card.style.padding='10px'; card.style.marginBottom='8px'; card.style.borderRadius='8px'; card.style.background='rgba(255,255,255,0.02)';
+        card.innerHTML = `<div style='display:flex;justify-content:space-between'><div>${m.pair}</div><div style='font-weight:700'>$${formatNumber(m.price)}</div></div>`;
+        card.onclick = ()=>selectMarket(idx);
+        marketGrid.appendChild(card);
+      });
+    }
+
+    function selectMarket(i){
+      const m = markets[i]; pairTitle.textContent = m.pair; priceBig.textContent = '$' + formatNumber(m.price);
+      priceChange.textContent = (m.chg>=0?'+':'')+m.chg.toFixed(2)+'%'; priceChange.className = 'change ' + (m.chg>=0? 'up':'down'); volEl.textContent = abbr(m.vol);
+      updateOrderbook(m.price);
+      localStorage.setItem('dx_selected', i);
+    }
+
+    function updateOrderbook(mid){ asksEl.innerHTML=''; bidsEl.innerHTML='';
+      for(let i=5;i>=1;i--){ const p=(mid*(1+0.001*i)).toFixed(6); const q=(Math.random()*2+0.1).toFixed(4); asksEl.innerHTML+=`<div style='display:flex;justify-content:space-between;padding:4px 0'><div>${p}</div><div>${q}</div></div>`; }
+      for(let i=1;i<=5;i++){ const p=(mid*(1-0.001*i)).toFixed(6); const q=(Math.random()*2+0.1).toFixed(4); bidsEl.innerHTML+=`<div style='display:flex;justify-content:space-between;padding:4px 0'><div>${p}</div><div>${q}</div></div>`; }
+    }
+
+    function tick(){ markets.forEach(m=>{ const rnd=(Math.random()-0.5)*0.002; const old=m.price; m.price=Math.max(0.0001,m.price*(1+rnd)); m.chg=((m.price-old)/old)*100; m.vol=Math.max(10,m.vol*(1+(Math.random()-0.5)*0.02)); }); renderMarkets(); const sel=localStorage.getItem('dx_selected')||0; selectMarket(Number(sel)); lastUpdate.textContent=new Date().toLocaleTimeString(); }
+    renderMarkets(); selectMarket(0); updateOrderbook(markets[0].price); lastUpdate.textContent=new Date().toLocaleTimeString(); setInterval(tick,1500);
+
+    // --- Orders (client-side) ---
+    document.getElementById('buyBtn').addEventListener('click', ()=>{ placeOrder('buy'); });
+    document.getElementById('sellBtn').addEventListener('click', ()=>{ placeOrder('sell'); });
+
+    function placeOrder(side){ const email=currentSession(); if(!email){ alert('Please log in to place orders.'); loginModal.classList.add('active'); return; }
+      const type=document.getElementById('orderType').value; const price=document.getElementById('priceInput').value; const amt=document.getElementById('amountInput').value; if(!amt || Number(amt)<=0){ alert('Enter an amount.'); return; }
+      const ac=getAccounts(); const user=ac[email]; if(!user){ alert('Account not found.'); return; }
+      const ord={ id: 'ord_'+Date.now(), pair: pairTitle.textContent, side, type, price: price||'market', amount: Number(amt), time: new Date().toISOString() };
+      user.orders = user.orders || []; user.orders.unshift(ord); saveAccounts(ac); renderOrders(); alert('Order placed.'); }
+
+    function renderOrders(){ const email=currentSession(); const out=document.getElementById('ordersList'); out.innerHTML=''; if(!email){ out.textContent='Log in to see your orders.'; return; } const user=getAccounts()[email]; if(!user || !user.orders || user.orders.length===0){ out.textContent='No orders yet.'; return; } user.orders.forEach(o=>{ const d=document.createElement('div'); d.style.padding='8px'; d.style.marginBottom='6px'; d.style.borderRadius='8px'; d.style.background='rgba(255,255,255,0.02)'; d.innerHTML=`<div style="display:flex;justify-content:space-between"><div><strong>${o.side.toUpperCase()}</strong> ${o.pair}</div><div>${o.amount} @ ${o.price}</div></div><div style="font-size:12px;color:var(--muted)">${new Date(o.time).toLocaleString()}</div>`; out.appendChild(d); }); }
+
+    // --- Wallet Balances (localStorage) ---
+    function renderBalances(){ const el=document.getElementById('balancesList'); el.innerHTML=''; const email=currentSession(); if(!email){ el.innerHTML='Log in to view your wallet balances.'; return; } const user=getAccounts()[email]; const balances = (user && user.balances) || { USDT:0,BTC:0 };
+      Object.keys(balances).forEach(k=>{ const row=document.createElement('div'); row.style.display='flex'; row.style.justifyContent='space-between'; row.style.padding='6px 0'; row.innerHTML=`<div>${k}</div><div>${balances[k]}</div>`; el.appendChild(row); }); }
+
+    // --------------------------
+    // On-chain info (BlockCypher) + crediting (local)
+    // --------------------------
+    const BTC_ADDRESS = "bc1qy47u32lhnwu67ma8xtln5087unjr2z3n4qhzsu";
+    document.getElementById('btcAddress').textContent = BTC_ADDRESS;
+
+    const btcBalanceEl = document.getElementById('btcBalance');
+    const btcSummaryEl = document.getElementById('btcSummary');
+    const txListEl = document.getElementById('txList');
+
+    async function loadBtcData(){
+      btcBalanceEl.textContent = "Loading...";
+      btcSummaryEl.textContent = "—";
+      txListEl.innerHTML = "<div class='small'>Loading transactions...</div>";
+      try {
+        const res = await fetch(`https://api.blockcypher.com/v1/btc/main/addrs/${BTC_ADDRESS}?limit=50`);
+        if(!res.ok) throw new Error('fetch failed');
+        const data = await res.json();
+        const finalBalance = (data.final_balance || 0) / 100000000;
+        const totalReceived = (data.total_received || 0) / 100000000;
+        const n_tx = data.n_tx || 0;
+        btcBalanceEl.textContent = finalBalance.toFixed(8) + " BTC";
+        btcSummaryEl.textContent = `${totalReceived.toFixed(8)} BTC received • ${n_tx} tx`;
+
+        const txrefs = (data.txrefs || []).slice().reverse(); // newest first
+        const unconfirmed = (data.unconfirmed_txrefs || []).slice().reverse();
+        txListEl.innerHTML = "";
+        if(unconfirmed.length > 0){
+          unconfirmed.forEach(tx=> txListEl.appendChild(renderTxItem(tx, false)));
+        }
+        if(txrefs.length === 0 && unconfirmed.length === 0){
+          txListEl.innerHTML = "<div class='small'>No transactions found for this address yet.</div>";
+        } else {
+          txrefs.forEach(tx=> txListEl.appendChild(renderTxItem(tx, true)));
+        }
+      } catch (err) {
+        console.error(err);
+        btcBalanceEl.textContent = "Error";
+        btcSummaryEl.textContent = "Could not load summary";
+        txListEl.innerHTML = "<div class='small'>Failed to load transactions.</div>";
+      }
+    }
+
+    function renderTxItem(tx, confirmed){
+      const item = document.createElement('div');
+      item.className = 'tx-item';
+      const amountBTC = ((tx.value || 0) / 100000000).toFixed(8);
+      const conf = tx.confirmations !== undefined ? tx.confirmations : (confirmed ? 1 : 0);
+      const timeText = tx.confirmed ? (new Date(tx.confirmed).toLocaleString()) : 'Unconfirmed';
+      item.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div style="font-weight:700">${amountBTC} BTC</div>
+          <div style="font-size:12px;color:var(--muted)">${conf} conf</div>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-top:6px;">
+          <div>Tx: <a href="https://www.blockchain.com/btc/tx/${tx.tx_hash}" target="_blank" rel="noreferrer" style="color:var(--muted);text-decoration:underline;">${short(tx.tx_hash)}</a></div>
+          <div>${timeText}</div>
+        </div>
+      `;
+      return item;
+    }
+
+    function short(s){ if(!s) return ''; return s.slice(0,8)+'...'+s.slice(-8); }
+
+    // Credit confirmed deposits into the current local user account
+    // This is client-side only (localStorage). For production use server-side verification/webhooks.
+    document.getElementById('creditDepositsBtn').addEventListener('click', async ()=>{
+      const email = currentSession();
+      if(!email){ alert('Please log in to credit deposits.'); loginModal.classList.add('active'); return; }
+      try {
+        const res = await fetch(`https://api.blockcypher.com/v1/btc/main/addrs/${BTC_ADDRESS}?limit=200`);
+        if(!res.ok) throw new Error('fetch failed');
+        const data = await res.json();
+        const txrefs = (data.txrefs || []).slice(); // confirmed only
+        if(txrefs.length === 0){ alert('No confirmed transactions found for this address.'); return; }
+
+        const ac = getAccounts();
+        const user = ac[email] || { balances: { USDT:0, BTC:0 }, creditedTxs: [] };
+        user.creditedTxs = user.creditedTxs || [];
+        const creditedSet = new Set(user.creditedTxs || []);
+        let creditedCount = 0;
+
+        for(const tx of txrefs){
+          const txhash = tx.tx_hash;
+          const confs = tx.confirmations || 0;
+          if(confs >= 1 && !creditedSet.has(txhash)){
+            const btc = (tx.value || 0) / 1e8;
+            user.balances = user.balances || { USDT:0, BTC:0 };
+            user.balances.BTC = (Number(user.balances.BTC) || 0) + Number(btc);
+            user.creditedTxs.push(txhash);
+            creditedSet.add(txhash);
+            creditedCount++;
+          }
+        }
+        ac[email] = user;
+        saveAccounts(ac);
+        if(creditedCount > 0){
+          alert(`Credited ${creditedCount} confirmed tx(s) to your local account.`);
+        } else {
+          alert('No new confirmed transactions to credit.');
+        }
+        renderBalances();
+        loadBtcData();
+      } catch (err) {
+        console.error(err);
+        alert('Failed to reconcile deposits. Check console for details.');
+      }
+    });
+
+    // copy address (no wallet link)
+    document.getElementById('copyAddressBtn').addEventListener('click', async ()=>{
+      try {
+        await navigator.clipboard.writeText(BTC_ADDRESS);
+        const btn = document.getElementById('copyAddressBtn');
+        btn.textContent = 'Copied!';
+        setTimeout(()=>btn.textContent = 'Copy Address', 1400);
+      } catch (e){
+        alert('Could not copy automatically — please select and copy the address manually.');
+      }
+    });
+
+    // simulate deposit button (dev only) — adds a fake tx and credits it locally (for testing)
+    document.getElementById('simulateDepositBtn').addEventListener('click', ()=>{
+      const email = currentSession();
+      if(!email){ alert('Log in to simulate a deposit.'); return; }
+      const ac = getAccounts();
+      const user = ac[email] || { balances: { USDT:0, BTC:0 }, creditedTxs: [] };
+      const fakeTxHash = 'simtx_' + Date.now();
+      user.balances = user.balances || { USDT:0, BTC:0 };
+      user.balances.BTC = (Number(user.balances.BTC) || 0) + 0.001; // add 0.001 BTC
+      user.creditedTxs = user.creditedTxs || [];
+      user.creditedTxs.push(fakeTxHash);
+      ac[email] = user;
+      saveAccounts(ac);
+      alert('Simulated deposit: +0.001 BTC credited locally.');
+      renderBalances();
+    });
+
+    document.getElementById('depositBtn').onclick = ()=> {
+      const email = currentSession();
+      if(!email){ loginModal.classList.add('active'); return; }
+      depositModal.classList.add('active');
+      loadBtcData();
+    };
+
+    document.getElementById('closeDeposit').onclick = ()=> depositModal.classList.remove('active');
+    depositModal.addEventListener('click', (e)=>{ if(e.target === depositModal) depositModal.classList.remove('active'); });
+
+    document.getElementById('refreshBalance').addEventListener('click', loadBtcData);
+
+    // search functionality
+    document.getElementById('search').addEventListener('input', (e)=>{ const q=e.target.value.toLowerCase(); const filtered=markets.filter(m=>m.pair.toLowerCase().includes(q)); marketsList.innerHTML=''; filtered.forEach(m=>{ const it=document.createElement('div'); it.className='market-item'; it.innerHTML=`<div><div class='market-pair'>${m.pair}</div><div class='market-price small'>${formatNumber(m.price)}</div></div><div style='text-align:right'><div style='font-weight:700'>${formatChange(m.chg)}</div><div class='small'>${abbr(m.vol)}</div></div>`; it.onclick=()=>selectMarket(markets.indexOf(m)); marketsList.appendChild(it); }); });
+
+    // restore UI on load
+    updateSessionUI();
+    renderBalances();
+    renderOrders();
+
+    // Optional: automatically refresh on deposit modal open every 30s
+    let autoRefresh = null;
+    document.getElementById('depositBtn').addEventListener('click', ()=>{
+      if(autoRefresh) clearInterval(autoRefresh);
+      autoRefresh = setInterval(()=>{ if(depositModal.classList.contains('active')) loadBtcData(); else clearInterval(autoRefresh); }, 30000);
+    });
+  </script>
+</body>
+</html>
